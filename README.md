@@ -17,9 +17,16 @@ In a new shell, only repeat the activation step.
 
 ## Progress
 
-All 66 tests through logical_bit pass. Run them with
-`python -m pytest -q tests/test_hamming.py tests/test_pauli.py tests/test_decoder.py`.
+270 tests pass through physical recovery.
+Next, implement `inverse_encode` in `src/steane/circuits.py`. Run
+`python -m pytest -q tests/test_inverse_encode.py`, then `python -m pytest -q`.
 
-Next, implement `logical_pauli` in `src/steane/decoder.py`. Correct the X and Z
-components independently, verify both residual syndromes vanish, and map the
-two logical bits back to one Pauli. Run `python -m pytest -q tests/test_logical_pauli.py`.
+Create a `random.Random(42)` generator once and reuse it across trials.
+`steane.noise.sample_error(p, rng)` independently draws I, X, Y, Z with
+probabilities 1-p, p/3, p/3, p/3 on each data qubit. Keep the sampled
+pattern for verification. Recovery should only use measured syndromes.
+
+Mathematical qubit 1 maps to tuple index 0 and Qiskit qubit 0. Qiskit
+prints basis labels with qubit 0 on the right. With one classical register
+and qubit i measured into bit i, reverse a displayed measurement string
+to read it in our tuple order. Leave this preparation circuit unmeasured.
