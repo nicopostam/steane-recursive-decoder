@@ -15,15 +15,11 @@ python -m pip install -e '.[test]'
 
 In a new shell, only repeat the activation step.
 
-## Session 1
+## Progress
 
-The package imports and all 27 tests collect. No tests pass yet because
-the three functions are stubs. Implement only syndrome in src/steane/hamming.py.
-Start with qubit 5, then try all ten syndrome cases. The last command runs
-the entire suite.
+All 66 tests through logical_bit pass. Run them with
+`python -m pytest -q tests/test_hamming.py tests/test_pauli.py tests/test_decoder.py`.
 
-```zsh
-python -m pytest -q 'tests/test_hamming.py::test_syndrome[q5]'
-python -m pytest -q tests/test_hamming.py::test_syndrome
-python -m pytest -q
-```
+Next, implement `logical_pauli` in `src/steane/decoder.py`. Correct the X and Z
+components independently, verify both residual syndromes vanish, and map the
+two logical bits back to one Pauli. Run `python -m pytest -q tests/test_logical_pauli.py`.

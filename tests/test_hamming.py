@@ -1,5 +1,5 @@
 import pytest
-
+import steane
 from steane.hamming import correct, decode, syndrome
 
 ZERO = (0, 0, 0, 0, 0, 0, 0)
