@@ -1,0 +1,853 @@
+\documentclass[11pt]{article}
+
+% Page layout
+\usepackage[margin=1in]{geometry}
+
+% Mathematics
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage[mathcal]{eucal}
+
+% Graphics and formatting
+\usepackage{times}
+\usepackage{upquote}
+
+% Lists
+\usepackage[shortlabels]{enumitem}
+
+% Custom commands
+\newcommand{\defeq}{\stackrel{\text{def}}{=}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\spa}{\operatorname{span}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle#1|}
+
+\newenvironment{solution}
+    {\par\noindent\textit{Solution. }\ignorespaces}
+    {\hfill$\blacksquare$\par}
+
+% Blackboard bold letters
+\newcommand{\bbA}{\mathbb{A}}
+\newcommand{\bbB}{\mathbb{B}}
+\newcommand{\bbC}{\mathbb{C}}
+\newcommand{\bbD}{\mathbb{D}}
+\newcommand{\bbE}{\mathbb{E}}
+\newcommand{\bbF}{\mathbb{F}}
+\newcommand{\bbG}{\mathbb{G}}
+\newcommand{\bbH}{\mathbb{H}}
+\newcommand{\bbI}{\mathbb{I}}
+\newcommand{\bbJ}{\mathbb{J}}
+\newcommand{\bbK}{\mathbb{K}}
+\newcommand{\bbL}{\mathbb{L}}
+\newcommand{\bbM}{\mathbb{M}}
+\newcommand{\bbN}{\mathbb{N}}
+\newcommand{\bbO}{\mathbb{O}}
+\newcommand{\bbP}{\mathbb{P}}
+\newcommand{\bbQ}{\mathbb{Q}}
+\newcommand{\bbR}{\mathbb{R}}
+\newcommand{\bbS}{\mathbb{S}}
+\newcommand{\bbT}{\mathbb{T}}
+\newcommand{\bbU}{\mathbb{U}}
+\newcommand{\bbV}{\mathbb{V}}
+\newcommand{\bbW}{\mathbb{W}}
+\newcommand{\bbX}{\mathbb{X}}
+\newcommand{\bbY}{\mathbb{Y}}
+\newcommand{\bbZ}{\mathbb{Z}}
+
+% Calligraphic letters
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calB}{\mathcal{B}}
+\newcommand{\calC}{\mathcal{C}}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\calE}{\mathcal{E}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\calG}{\mathcal{G}}
+\newcommand{\calH}{\mathcal{H}}
+\newcommand{\calI}{\mathcal{I}}
+\newcommand{\calJ}{\mathcal{J}}
+\newcommand{\calK}{\mathcal{K}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\calM}{\mathcal{M}}
+\newcommand{\calN}{\mathcal{N}}
+\newcommand{\calO}{\mathcal{O}}
+\newcommand{\calP}{\mathcal{P}}
+\newcommand{\calQ}{\mathcal{Q}}
+\newcommand{\calR}{\mathcal{R}}
+\newcommand{\calS}{\mathcal{S}}
+\newcommand{\calT}{\mathcal{T}}
+\newcommand{\calU}{\mathcal{U}}
+\newcommand{\calV}{\mathcal{V}}
+\newcommand{\calW}{\mathcal{W}}
+\newcommand{\calX}{\mathcal{X}}
+\newcommand{\calY}{\mathcal{Y}}
+\newcommand{\calZ}{\mathcal{Z}}
+
+% Text formatting shortcuts
+\renewcommand{\bf}[1]{\textbf{#1}}
+\renewcommand{\it}[1]{\textit{#1}}
+
+% Page style
+\pagestyle{plain}
+
+% Enumeration formatting
+\renewcommand{\labelenumi}{\textbf{\arabic{enumi}.}}
+\renewcommand{\labelenumii}{(\alph{enumii})}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\title{The Probability of Error in Concatenated Steane Code}
+\author{Nicolas Posada Tamayo}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Statement of the Problem}
+
+Given some stored qubit $\ket{\psi} = \alpha\ket{0} + \beta\ket{1}$, there is some probability $p$ of an error occurring. In order to decrease this probability, we can encode $\ket{\psi}$ using $7$ qubits and correct for any one of the $7$ qubits having an error. We can further encode each of the $7$ qubits using $7$ qubits, yielding a total of $49$ qubits, and so on. We refer to this process as \it{concatenation}.
+
+Now, suppose that $p = 0.09$. Using the Steane code and the method of correcting errors described below, we get that the probability of a logical error occurring when using $7$ qubits is approximately $0.09683$. So, in trying to decrease the probability of an error occurring, we have actually increased it. However, taking $7^3$ qubits, we get that this probability is approximately $0.08518$.
+
+Letting $P_L(p)$ be the probability of a logical error occurring after $L$ levels of concatenation, with $P_0(p) = p$, we first seek to answer the following two questions.
+\begin{enumerate}
+    \item For what values of $p$ do we have that $P_1(p) < p$?
+    \item For what values of $p$ do we have that $\displaystyle\lim_{L\to\infty}P_L(p) = 0$?
+\end{enumerate}
+Furthermore, fixing some $L$, we seek to observe the behavior of $P_L(p)$ as $p\to 0$ and the time complexity of computing $P_L(p)$ given $p$ and $L$.
+
+\section{The Steane Code}
+
+Given some $\alpha, \beta\in\bbC$ with $|\alpha|^2 + |\beta|^2 = 1$, we can represent $\ket{\psi}$ as
+\[
+\ket{\psi} = \alpha\begin{bmatrix}1\\0\end{bmatrix} + \beta\begin{bmatrix}0\\1\end{bmatrix}
+\]
+Consider the set $\calP\defeq\{I, X, Y, Z\}$ of Pauli matrices where
+\[
+I = \begin{bmatrix}1&0\\0&1\end{bmatrix}
+\quad X = \begin{bmatrix}0&1\\1&0\end{bmatrix}
+\quad Y = \begin{bmatrix}0&-i\\i&0\end{bmatrix}
+\quad Z = \begin{bmatrix}1&0\\0&-1\end{bmatrix}
+\]
+We have that $X\ket{\psi} = \alpha\ket{1} + \beta\ket{0}$ and $Z\ket{\psi} = \alpha\ket{0} - \beta\ket{1}$. Notably, $ZX = iY = -XZ$. Since multiplying a state by some scalar of absolute value $1$ merely changes its global phase, we can consider a $Y$ error as both an $X$ and a $Z$ error on the same qubit.
+
+For $N = 7^L$, let $E = E_1\ldots E_N\in\calP^N$ represent the operator $E_1\otimes\ldots\otimes E_N$. We assume that after encoding, each $E_j$ is chosen independently with
+\[
+\bbP[E_j = I] = 1-p \qquad \bbP[E_j = X] = \bbP[E_j = Y] = \bbP[E_j = Z] = \frac{p}{3}
+\]
+where $0\le p\le 1$. We refer to this as a depolarizing channel. Note that $p = \bbP[E_j\neq I]$. We assume that the encoding, measurement and correction of errors are all done without error and that we only introduce the errors once.
+
+With this in mind, we can characterize any such $E$ by two vectors $x, z\in\bbF_2^N$ where
+\[
+(x_j, z_j) \defeq
+\begin{cases}
+    (0, 0) &\text{if } E_j = I\\
+    (1, 0) &\text{if } E_j = X\\
+    (1, 1) &\text{if } E_j = Y\\
+    (0, 1) &\text{if } E_j = Z
+\end{cases}
+\]
+Letting $X^x\defeq\bigotimes_{j=1}^N X^{x_j}$ and defining $Z^z$ analogously, we have that $E = X^x Z^z$, with nuance to a global phase. We define the weight of $E$ to be
+\[
+\wt(E)\defeq |\{j\in [N]\mid E_j\neq I\}| = |\{j\in [N]\mid x_j = 1\text{ or }z_j = 1\}|
+\]
+So, a single $Y$ error has weight $1$. Furthermore, although the $E_j$ are independent, it is not necessarily the case that $x_j$ and $z_j$ are independent, as
+\[
+\bbP[x_j = 1] = \bbP[z_j = 1] = \frac{2p}{3}
+\qquad
+\bbP[x_j = 1, z_j = 1] = \frac{p}{3}
+\]
+
+We first consider the case of $N = 7$. The Steane code uses the parity check matrix of the binary Hamming code \cite{steane,zoo}. Let
+\[
+H\defeq\begin{bmatrix}
+    0&0&0&1&1&1&1\\
+    0&1&1&0&0&1&1\\
+    1&0&1&0&1&0&1
+\end{bmatrix}
+\qquad C\defeq\ker(H) \qquad S\defeq\im(H^T)
+\]
+We refer to the rows of $H$ as $h_1^T, h_2^T, h_3^T$ and take all binary vectors to be column vectors, writing out their entries from left to right for simplicity. For any such vector $v$, $\wt(v)$ is the number of nonzero entries of $v$. Let $\mathbf{1}\defeq 1111111$.
+
+\bf{Lemma 1.} $S = C^\perp\subset C$, $\dim(S) = 3$, $\dim(C) = 4$ and $C = S\sqcup(\mathbf{1}+S)$. Furthermore, for any $v\in C$, $v\in S$ if and only if $\wt(v)$ is even.
+\begin{proof}
+    Since columns $4, 2, 1$ of $H$ are precisely the $3$ standard basis vectors of $\bbF_2^3$, we have that $\operatorname{rank}(H) = 3$. So, by rank-nullity,
+    \[
+    \dim(C) = 7-3 = 4 \qquad \dim(S) = \operatorname{rank}(H^T) = 3
+    \]
+    Now, for any $v\in C$ and $w = H^Tu\in S$, we have $w^Tv = u^THv = 0$ and thus $S\subseteq C^\perp$. Since $\dim(C^\perp) = 7-4 = 3 = \dim(S)$, we conclude that $S = C^\perp$.
+
+    Notably, each row of $H$ has $4$ ones and any two distinct rows have exactly $2$ ones in common. Since both $4$ and $2$ are even, we have that $HH^T = 0$ and thus
+    \[
+    w\in S\implies w = H^Tu \text{ for some }u\in\bbF_2^3\implies Hw = HH^Tu = 0\implies w\in C
+    \]
+    Furthermore, $H\mathbf{1} = 0$ and thus $\mathbf{1}\in C$. Since $S = C^\perp$, we have that $\mathbf{1}^Tw = 0$ for any $w\in S$, i.e. every element of $S$ has even weight. However, $\wt(\mathbf{1}) = 7$ and thus $\mathbf{1}\notin S$. So, $S$ and $\mathbf{1}+S$ are disjoint subsets of $C$ with
+    \[
+    |S| + |\mathbf{1}+S| = 2^3 + 2^3 = 2^4 = |C|
+    \]
+    Since every element of $\mathbf{1}+S$ has odd weight, this yields our desired result.
+\end{proof}
+
+We thus have that $C/S\simeq\bbF_2$. We can associate with each of the two elements of $C/S$ a state as follows
+\[
+\ket{0_L}\defeq \frac{1}{\sqrt{8}}\sum_{s\in S}\ket{s}
+\qquad
+\ket{1_L}\defeq \frac{1}{\sqrt{8}}\sum_{s\in S}\ket{\mathbf{1}+s}
+\]
+Here, the subscript $L$ in $\ket{0_L}$ and $\ket{1_L}$ refers to the logical qubit. By the two sets being disjoint and each having $8$ elements, the two states are orthonormal. We encode $\ket{\psi}$ as $\ket{\psi_L}\defeq\alpha\ket{0_L}+\beta\ket{1_L}$.
+
+\bf{Lemma 2.} The set of vectors fixed by each of $X^{h_i}, Z^{h_i}$ for $i\in [3]$ is precisely $\spa(\{\ket{0_L},\ket{1_L}\})$.
+\begin{proof}
+    First, for any $u, v\in\bbF_2^7$, we have
+    \[
+    X^u\ket{v} = \ket{u+v} \qquad Z^u\ket{v} = (-1)^{u^Tv}\ket{v}
+    \]
+    So, since $h_i\in S$, adding $h_i$ to each element of $S$ merely permutes the elements of $S$. The same holds for $\mathbf{1}+S$. Furthermore, for any $v$ in either of these sets, $h_i^Tv = 0$ by $v\in C$. Therefore, both $\ket{0_L}$ and $\ket{1_L}$ are fixed by each of the $6$ operators and thus so is any linear combination of the two.
+
+    Conversely, take some $\ket{\phi} = \sum_{v\in\bbF_2^7}a_v\ket{v}$ fixed by all $6$ operators. Then, for any $i\in [3]$,
+    \begin{align*}
+        Z^{h_i}\ket{\phi} = \ket{\phi}
+        &\implies (-1)^{h_i^Tv}a_v = a_v \quad \forall v\in\bbF_2^7\\
+        &\implies h_i^Tv = 0 \quad \forall v\text{ such that }a_v\neq 0
+    \end{align*}
+    Since this is true for all $i$, $a_v\neq 0\implies Hv = 0\implies v\in C$. Now, by $X^{h_i}\ket{\phi} = \ket{\phi}$, $a_v = a_{v+h_i}$ for any $i$ and thus $a_v = a_{v+s}$ for any $s\in S$ by $S = \spa(\{h_1, h_2, h_3\})$. Therefore,
+    \[
+    \ket{\phi} = a_0\sum_{s\in S}\ket{s} + a_{\mathbf{1}}\sum_{s\in S}\ket{\mathbf{1}+s}
+    = \sqrt{8}a_0\ket{0_L} + \sqrt{8}a_{\mathbf{1}}\ket{1_L}
+    \]
+    as needed.
+\end{proof}
+
+We refer to these $6$ operators as the generators of the stabilizer of the code. They are independent by the linear independence of $h_1, h_2, h_3$ in each of the two components. Furthermore, since $ZX = -XZ$, we have that
+\[
+Z^uX^v = (-1)^{u^Tv}X^vZ^u
+\]
+and thus all $6$ operators commute by $HH^T = 0$. Having separate $X$ and $Z$ generators gives us a Calderbank-Shor-Steane (CSS) code.
+
+Finally, $X^{\mathbf{1}}$ interchanges the two cosets and $Z^{\mathbf{1}}$ multiplies $\ket{v}$ by $-1$ if and only if $\wt(v)$ is odd. So,
+\begin{align*}
+    X^{\mathbf{1}}\ket{\psi_L} &= \alpha\ket{1_L}+\beta\ket{0_L}\\
+    Z^{\mathbf{1}}\ket{\psi_L} &= \alpha\ket{0_L}-\beta\ket{1_L}
+\end{align*}
+allowing us to refer to $X^{\mathbf{1}}$ and $Z^{\mathbf{1}}$ as a logical $X$ and $Z$, respectively.
+
+\section{Correcting Errors}
+
+Suppose that some error $E$ corresponding to $(x, z)$ occurs. Since $\ket{\psi_L}$ is fixed by each of the generators, we have that for any $i\in [3]$,
+\begin{align*}
+    Z^{h_i}E\ket{\psi_L} &= (-1)^{h_i^Tx}EZ^{h_i}\ket{\psi_L} = (-1)^{h_i^Tx}E\ket{\psi_L}\\
+    X^{h_i}E\ket{\psi_L} &= (-1)^{h_i^Tz}EX^{h_i}\ket{\psi_L} = (-1)^{h_i^Tz}E\ket{\psi_L}
+\end{align*}
+So, by observing which of the $6$ eigenvalues are $-1$, we can determine $Hx$ and $Hz$, which we refer to as the syndromes of $x$ and $z$, respectively. Notably, these values are independent of our choice of $\alpha$ and $\beta$.
+
+Consider first just one of the two components, which we denote by $e\in\bbF_2^7$. Let $e_j$ be the $j$th standard basis vector of $\bbF_2^7$. Observe that $He_j$ is precisely the binary representation of $j$. So, given some syndrome $s = (s_1, s_2, s_3)^T$, we define
+\[
+c(s)\defeq
+\begin{cases}
+    0 &\text{if }s = 000\\
+    e_{4s_1+2s_2+s_3} &\text{elsewhere}
+\end{cases}
+\]
+where we compute the index in $\bbZ$. We then add $c(He)$ to $e$ to correct for the error.
+
+\bf{Lemma 3.} For any $e\in\bbF_2^7$, $r(e)\defeq e+c(He)\in C$. Furthermore, if $\wt(e)\le 1$, $r(e) = 0$.
+\begin{proof}
+    Since the columns of $H$ are precisely the $7$ distinct nonzero elements of $\bbF_2^3$, the restriction of $H$ to $\{0,e_1,\ldots,e_7\}$ is a bijection onto $\bbF_2^3$ with inverse $c$. So, for any $e\in\bbF_2^7$,
+    \begin{align*}
+        Hr(e) &= He + Hc(He)\\
+        &= He + He = 0\\
+        \implies r(e)&\in C
+    \end{align*}
+    Now, if $\wt(e)\le 1$, we further have that $c(He) = e$ and thus $r(e) = e+e = 0$, as needed.
+\end{proof}
+
+However, merely having $Hr(e) = 0$ does not imply that we have successfully corrected the error. By Lemma 1, for any $r\in C$, we can define
+\[
+b(r)\defeq
+\begin{cases}
+    0 &\text{if }r\in S\\
+    1 &\text{if }r\in\mathbf{1}+S
+\end{cases}
+\]
+and write $r = b(r)\mathbf{1}+s$ for some $s\in S$. We correct $E$ by applying $X^{c(Hx)}Z^{c(Hz)}$. Since $X^2 = Z^2 = I$ and both $X^s$ and $Z^s$ fix every encoded state, we have that up to a global phase,
+\[
+X^{c(Hx)}Z^{c(Hz)}E\ket{\psi_L} = X^{r(x)}Z^{r(z)}\ket{\psi_L}
+= (X^{\mathbf{1}})^{b(r(x))}(Z^{\mathbf{1}})^{b(r(z))}\ket{\psi_L}
+\]
+Let $D:\calP^7\to\calP$ return the Pauli matrix corresponding to $(b(r(x)), b(r(z)))$. The program checks whether $r\in S$ by considering all $2^3$ linear combinations of $h_1, h_2, h_3$. By Lemma 1, we could equivalently check the parity of $\wt(r)$.
+
+Clearly, if $\wt(E)\le 1$, then $\wt(x), \wt(z)\le 1$ and thus $D(E) = I$ by Lemma 3. The converse is false. To see this, consider the following examples.
+\begin{enumerate}
+    \item Take $E = XZIIIII$. Then, $x = e_1$ and $z = e_2$. So, $r(x) = r(z) = 0$ and thus $D(E) = I$.
+    \item Take $E = XXIIIII$. Then, $z = 0$ and
+    \begin{align*}
+        Hx &= He_1 + He_2 = 001 + 010 = 011 = He_3\\
+        \implies r(x) &= e_1+e_2+e_3 = 1110000 = \mathbf{1}+h_1
+    \end{align*}
+    So, in correcting for an $X$ error on the third qubit, we get $XXXIIII$, yielding $D(E) = X$.
+    \item Take $E = IIIXXXX$. Then, $x = h_1\in S$ and $z = 0$. Although we make no correction, $D(E) = I$.
+\end{enumerate}
+Notably, $XXXIIII$ and $IIIXXXX$ both have $Hx = Hz = 0$, but the former acts as a logical $X$ while the latter fixes every encoded state.
+
+\section{Implementation in Qiskit}
+
+In order to check that the above characterization of $D$ agrees with what occurs upon encoding and correcting a qubit, we can construct the circuit for $7$ qubits. We index the qubits from $0$ to $6$ in Qiskit, i.e. the first entry of $E$ corresponds to qubit $0$. Qiskit displays the entries of a basis state in reverse order.
+
+We first place $\ket{\psi}$ on qubit $0$ and initialize the remaining $6$ qubits to $\ket{0}$. Consider the Hadamard gate $H_{\text{gate}}$ and the controlled $X$ gate (CNOT) given by
+\[
+H_{\text{gate}}\ket{a} = \frac{\ket{0}+(-1)^a\ket{1}}{\sqrt{2}}
+\qquad
+\operatorname{CNOT}\ket{a}\ket{b} = \ket{a}\ket{a+b}
+\]
+for $a,b\in\bbF_2$. In the latter case, we refer to the first qubit as the control and the second as the target.
+
+First, we apply a CNOT from qubit $0$ to qubit $2$ and then from qubit $0$ to qubit $1$. Now, for each of the following rows in order, we apply $H_{\text{gate}}$ to the control followed by a CNOT from the control to each of the targets. In the last column we have the vector added to the string in the case of the control having value $1$.
+\[
+\begin{array}{c|c|c}
+    \text{Control}&\text{Targets}&\text{Vector}\\ \hline
+    6 & 3,1,0 & u_1 = 1101001 = h_1+h_2+h_3\\
+    5 & 3,2,0 & u_2 = 1011010 = h_1+h_3\\
+    4 & 3,2,1 & u_3 = 0111100 = h_1+h_2
+\end{array}
+\]
+
+\bf{Lemma 4.} Letting $U$ denote the resulting operator, $U(\ket{\psi}\ket{0}^{\otimes 6}) = \ket{\psi_L}$.
+\begin{proof}
+    It suffices to show this for $\ket{0}$ and $\ket{1}$ by linearity of $U$. Taking $\ket{a}$ for $a\in\bbF_2$, after the first two CNOTs we have $\ket{aaa0000}$. Since each of the $3$ controls is initially $0$ and is never a target, we have that
+    \[
+    U(\ket{a}\ket{0}^{\otimes 6}) =
+    \frac{1}{\sqrt{8}}\sum_{b_1,b_2,b_3\in\bbF_2}
+    \ket{a(1110000)+b_1u_1+b_2u_2+b_3u_3}
+    \]
+    Now, $u_1,u_2,u_3\in S$ and, considering their last $3$ entries, they are linearly independent. Since $\dim(S) = 3$, each $s\in S$ occurs exactly once as a linear combination of these vectors. So, taking $a=0$ yields $\ket{0_L}$. Taking $a=1$, since $1110000 = \mathbf{1}+h_1$, we have
+    \[
+    1110000+S = \mathbf{1}+h_1+S = \mathbf{1}+S
+    \]
+    yielding $\ket{1_L}$, as needed.
+\end{proof}
+
+We then apply $E$ to the $7$ qubits, applying $X$ followed by $Z$ in the case of a $Y$ error since $ZX = iY$. We introduce $6$ additional qubits, referred to as ancillas, each initialized to $\ket{0}$. We seek to determine the two syndromes without measuring the individual entries of the encoded state \cite{ibm}.
+
+For each $Z^{h_i}$, we apply a CNOT from each qubit corresponding to a nonzero entry of $h_i$ to the same ancilla. So, given $\ket{v}$, the ancilla has value $h_i^Tv$. Since $E\ket{\psi_L}$ is an eigenvector of $Z^{h_i}$ with eigenvalue $(-1)^{h_i^Tx}$, each $\ket{v}$ with nonzero coefficient in $E\ket{\psi_L}$ has $h_i^Tv = h_i^Tx$. Therefore, the ancilla has the same value for each such $\ket{v}$.
+
+For each $X^{h_i}$, we apply $H_{\text{gate}}$ to the corresponding ancilla followed by CNOTs from the ancilla to each of the qubits corresponding to a nonzero entry of $h_i$. Finally, we apply $H_{\text{gate}}$ again to the ancilla. Letting $\ket{\phi} = E\ket{\psi_L}$ and writing the ancilla first, we have
+\begin{align*}
+    \ket{0}\ket{\phi}
+    &\mapsto \frac{1}{\sqrt{2}}(\ket{0}+\ket{1})\ket{\phi}\\
+    &\mapsto \frac{1}{\sqrt{2}}(\ket{0}\ket{\phi}+\ket{1}X^{h_i}\ket{\phi})\\
+    &= \frac{1}{\sqrt{2}}(\ket{0}+(-1)^{h_i^Tz}\ket{1})\ket{\phi}\\
+    &\mapsto \ket{h_i^Tz}\ket{\phi}
+\end{align*}
+So, qubits $7,8,9$ give us $Hx$ and qubits $10,11,12$ give us $Hz$. We reverse the $6$ entries returned by Qiskit and split the resulting string into two strings of length $3$. Although we know which error we introduced, we only use these two strings to determine the correction.
+
+By Lemma 4, applying $U^{-1}$ to the corrected state leaves us with $D(E)\ket{\psi}$ on qubit $0$ and $\ket{0}$ on each of the other $6$ data qubits up to a global phase. Letting $\rho$ be the density matrix of all $13$ qubits at this point, we take the partial trace over qubits $1$ through $12$ and compute
+\[
+\rho_0\defeq\operatorname{Tr}_{1,\ldots,12}(\rho)
+\qquad
+\bra{\psi}\rho_0\ket{\psi} = |\bra{\psi}D(E)\ket{\psi}|^2
+\]
+The latter quantity is the fidelity with respect to our initial state. To see why we cannot simply use this quantity for some fixed $\ket{\psi}$ to determine if an error occurred, take $D(E) = X$. Then, with $\ket{+}\defeq\frac{1}{\sqrt{2}}(\ket{0}+\ket{1})$, we have
+\[
+|\bra{+}X\ket{+}|^2 = 1 \qquad |\bra{0}X\ket{0}|^2 = 0
+\]
+So, we consider a logical error to have occurred whenever $D(E)\neq I$.
+
+We checked that the measured syndromes agreed with $Hx$ and $Hz$ for all $2^6 = 64$ pairs of syndromes. Furthermore, taking $\ket{0},\ket{1},\ket{+}$ and $\ket{+i}\defeq\frac{1}{\sqrt{2}}(\ket{0}+i\ket{1})$ as inputs, we checked the case of no error and each of the $7\cdot 3 = 21$ possible errors of weight $1$. In all $4\cdot 22 = 88$ cases the fidelity differed from $1$ by at most $10^{-10}$. We only use Qiskit for one block of $7$ qubits.
+
+\section{Concatenation}
+
+Given some $L\ge 1$ and $E\in\calP^{7^L}$, partition $E$ into $7$ consecutive strings $E^{(1)},\ldots,E^{(7)}$ of length $7^{L-1}$ each. We define $D_0(a) = a$ for $a\in\calP$ and
+\[
+D_L(E)\defeq D\left(D_{L-1}(E^{(1)}),\ldots,D_{L-1}(E^{(7)})\right)
+\]
+So, for $L=2$, we first correct each of the $7$ blocks of $7$ qubits. We are then left with $7$ Pauli matrices representing the logical errors on the $7$ blocks, to which we can again apply $D$. The program does this by replacing each consecutive group of $7$ entries by the single entry returned by $D$ until we are left with one entry.
+
+\bf{Lemma 5.} For any $L\ge 0$, if $\wt(E)<2^L$, then $D_L(E) = I$. Furthermore, there exists some $E$ with $\wt(E) = 2^L$ such that $D_L(E)\neq I$.
+\begin{proof}
+    We first seek to prove inductively that $D_L(E)\neq I\implies\wt(E)\ge 2^L$. For $L=0$, this is clear as $D_0(E) = E$ and thus $D_0(E)\neq I\implies\wt(E) = 1 = 2^0$.
+
+    Now, assuming true for some $L$, take some $E$ such that $D_{L+1}(E)\neq I$. If at most one of the $7$ blocks had $D_L(E^{(i)})\neq I$, by Lemma 3 we would have that $D_{L+1}(E) = I$, a contradiction. So, there must exist some distinct $i,j\in [7]$ such that $D_L(E^{(i)}), D_L(E^{(j)})\neq I$. By the inductive hypothesis and the blocks being disjoint, we have
+    \begin{align*}
+        \wt(E) &= \sum_{k=1}^7\wt(E^{(k)})\\
+        &\ge \wt(E^{(i)}) + \wt(E^{(j)})\\
+        &\ge 2^L + 2^L = 2^{L+1}
+    \end{align*}
+    satisfying the inductive step.
+
+    To see that equality can be attained, let $W_0 = X$ and construct $W_{L+1}$ by concatenating two copies of $W_L$ followed by $5\cdot 7^L$ copies of $I$. Clearly, $\wt(W_{L+1}) = 2\wt(W_L)$ and thus $\wt(W_L) = 2^L$. Furthermore, $D_0(W_0) = X$ and
+    \[
+    D_L(W_L) = X \implies D_{L+1}(W_{L+1}) = D(XXIIIII) = X
+    \]
+    Therefore, by induction, $D_L(W_L) = X$ for all $L\ge 0$, as needed.
+\end{proof}
+
+Now, consider the minimum weight of a Pauli operator which preserves the space of encoded states and acts nontrivially on this space up to a global phase. We refer to this quantity as the \it{distance} of the code.
+
+\bf{Lemma 6.} The distance of the code after $L$ levels of concatenation is $3^L$.
+\begin{proof}
+    For $L=1$, in order for $E$ to preserve the space of encoded states, it must commute with each of the $6$ generators, as otherwise $E\ket{\psi_L}$ would have eigenvalue $-1$ for some generator. This is equivalent to having $Hx = Hz = 0$. Furthermore, in order for $E$ to act nontrivially, at least one of $x,z$ must be in $C\setminus S$.
+
+    Since each column of $H$ is nonzero, no vector of weight $1$ is in $C$. Similarly, since no two columns are equal, no vector of weight $2$ is in $C$. However, $1110000\in C\setminus S$ and thus $XXXIIII$ is a logical $X$ of weight $3$. This gives us the $[[7,1,3]]$ Steane code, i.e. we encode $1$ qubit using $7$ qubits with distance $3$.
+
+    Now, assume that the distance at level $L$ is $3^L$ and that there exists a logical $X$ of this weight. At level $L+1$, any such logical operator must commute with the stabilizers within each of the $7$ blocks, since these also fix the entire encoded state. So, on each block it induces some logical Pauli matrix. By the case of $L=1$, at least $3$ of these must be nonidentity for the resulting operator to be a nontrivial logical operator. By the inductive hypothesis, this requires weight at least $3\cdot 3^L = 3^{L+1}$. Taking a logical $X$ of weight $3^L$ on each of the first $3$ blocks and the identity elsewhere yields a logical $X$ of weight $3^{L+1}$, proving the inductive step. The case for $L=0$ is immediate.
+\end{proof}
+
+To see why this does not contradict Lemma 5, consider again $XXIIIII$. This has weight $2$ and does not preserve the space of encoded states. It is only after we apply $X$ to the third qubit that we get a logical $X$ of weight $3$. Furthermore, in applying $D$ to each block we only keep the resulting Pauli matrix, losing the information given by the syndromes within the block.
+
+\section{Computing the Probability of a Logical Error}
+
+Fix some $L$ before choosing $E$ and let $v_{L,a}\defeq\bbP[D_L(E) = a]$ for each $a\in\calP$. With the entries of $v_L$ in the order $I,X,Y,Z$, we have
+\[
+v_0 = \left(1-p,\frac{p}{3},\frac{p}{3},\frac{p}{3}\right)
+\qquad
+P_L(p) = \bbP[D_L(E)\neq I] = v_{L,X}+v_{L,Y}+v_{L,Z}
+\]
+In order to compute $P_L(p)$ directly, we could consider all $4^{7^L}$ possibilities for $E$ and sum the probabilities of those for which $D_L(E)\neq I$. However, since we apply the same function $D$ at each level, it suffices to consider the $4^7$ possibilities for a single block \cite{rahn}.
+
+\bf{Lemma 7.} Given a probability distribution $v$ on $\calP$, let $F(v)$ be defined for each $a\in\calP$ by
+\[
+F_a(v)\defeq\sum_{A\in\calP^7\mid D(A)=a}\prod_{j=1}^7 v_{A_j}
+\]
+Then, $v_{L+1} = F(v_L)$ for all $L\ge 0$.
+\begin{proof}
+    Take some arbitrary $A\in\calP^7$. Since the errors on distinct qubits are independent and the $7$ blocks are disjoint, the $D_L(E^{(j)})$ are independent. Furthermore, each of the $7$ blocks has the same distribution of errors. So,
+    \begin{align*}
+        \bbP[D_L(E^{(j)}) = A_j\ \forall j\in [7]]
+        &= \prod_{j=1}^7\bbP[D_L(E^{(j)}) = A_j]\\
+        &= \prod_{j=1}^7 v_{L,A_j}
+    \end{align*}
+    Since these events are disjoint for distinct $A$, we have that
+    \begin{align*}
+        v_{L+1,a} &= \bbP[D_{L+1}(E) = a]\\
+        &= \sum_{A\in\calP^7\mid D(A)=a}\bbP[D_L(E^{(j)}) = A_j\ \forall j\in [7]]\\
+        &= \sum_{A\in\calP^7\mid D(A)=a}\prod_{j=1}^7v_{L,A_j} = F_a(v_L)
+    \end{align*}
+    for any $a\in\calP$, as desired.
+\end{proof}
+
+Notably, since every $A\in\calP^7$ yields exactly one element of $\calP$,
+\[
+\sum_{a\in\calP}F_a(v) = \sum_{A\in\calP^7}\prod_{j=1}^7v_{A_j}
+= \left(\sum_{a\in\calP}v_a\right)^7 = 1
+\]
+In the program we check this equality with relative tolerance $10^{-9}$ and divide each entry by the sum to account for rounding. We add the last $3$ entries directly, as for $v_{L,I}$ sufficiently close to $1$, computing $1-v_{L,I}$ can yield $0$ even when $P_L(p)>0$. We refer to this computation as exact since we sum over all possible errors in a block. We still use floating point arithmetic and sufficiently small probabilities can be rounded to $0$.
+
+For $L=1$, let $n_{w,a}\defeq|\{E\in\calP^7\mid\wt(E)=w,\ D(E)=a\}|$. Considering all $4^7 = 16384$ strings, we get the following values.
+\[
+\begin{array}{c|rrrr|r}
+    w & I & X & Y & Z & \sum_{a\in\calP}n_{w,a}\\ \hline
+    0&1&0&0&0&1\\
+    1&21&0&0&0&21\\
+    2&42&63&21&63&189\\
+    3&252&217&259&217&945\\
+    4&609&714&798&714&2835\\
+    5&1281&1302&1218&1302&5103\\
+    6&1428&1239&1197&1239&5103\\
+    7&462&561&603&561&2187
+\end{array}
+\]
+Clearly, each row must sum to $\binom{7}{w}3^w$, as we can choose the $w$ qubits on which an error occurs and then choose one of $3$ possible errors for each such qubit.
+
+We can compute the row for $w=2$ explicitly. Take any two distinct indexes $i,j\in [7]$. Since $He_i + He_j$ is nonzero and distinct from both $He_i$ and $He_j$, there exists some $k\notin\{i,j\}$ such that $He_i + He_j = He_k$. So,
+\[
+r(e_i+e_j) = e_i+e_j+e_k\in C\setminus S
+\]
+by this vector having odd weight. Therefore, a component yields a logical error if and only if it occurs at both indexes. Considering the $9$ possibilities for $E_iE_j$, we have
+\[
+\begin{array}{c|cccc}
+    D(E)& I & X & Y & Z\\ \hline
+    E_iE_j & XZ,ZX & XX,XY,YX & YY & ZZ,ZY,YZ
+\end{array}
+\]
+Multiplying each of these counts by $\binom{7}{2} = 21$ yields $(42,63,21,63)$, as needed.
+
+Since every $E$ of weight $w$ has the same probability of occurring at the first level, we have
+\[
+v_{1,a} = \sum_{w=0}^7 n_{w,a}\left(\frac{p}{3}\right)^w(1-p)^{7-w}
+\]
+However, by the row for $w=2$, we see that the coefficients of $p^2$ in $v_{1,X}$ and $v_{1,Y}$ are $\frac{63}{9}$ and $\frac{21}{9}$, respectively. So, although $v_{1,X}=v_{1,Z}$, it is not necessarily the case that $v_{1,X}=v_{1,Y}$. To see why this matters, take $p=0.09$. If we were to assign probability $\frac{P_1(p)}{3}$ to each of $X,Y,Z$ after the first level, we would get
+\[
+P_1(P_1(0.09))\approx 0.10942824 \qquad \text{while} \qquad P_2(0.09)\approx 0.09566700
+\]
+So, by making this assumption, we would conclude that the probability of a logical error increases from the first level to the second when it actually decreases.
+
+\newpage
+\section{The Threshold Probability}
+
+We can now answer the first question. Let $p_1$ be the smallest positive $p$ such that $P_1(p) = p$.
+
+\bf{Lemma 8.} We have that
+\[
+p_1 = \frac{3}{4}\left(1-\sqrt{\frac{\sqrt{1241}-5}{38}}\right) \approx 0.0810818962
+\]
+and $P_1(p)<p$ if and only if $p\in (0,p_1)\cup(\frac{3}{4},1]$.
+\begin{proof}
+    Letting $t = 1-\frac{4p}{3}$ for simplicity, we have $\frac{p}{3} = \frac{1-t}{4}$ and $1-p = \frac{1+3t}{4}$. By the first column of counts in the above table,
+    \begin{align*}
+        P_1(p)-p &= 1-p-v_{1,I}\\
+        &= \frac{1+3t}{4} - \frac{1}{4^7}\sum_{w=0}^7n_{w,I}(1-t)^w(1+3t)^{7-w}\\
+        &= \frac{3}{64}(19t^7-14t^5-21t^3+16t)\\
+        &= \frac{3t}{64}(t^2-1)(19t^4+5t^2-16)
+    \end{align*}
+    Solving for $19t^4+5t^2-16 = 0$ yields $t^2 = \frac{-5\pm\sqrt{1241}}{38}$. Since $t^2\ge 0$ and $-\frac{1}{3}\le t\le 1$, the only possible solution to this equation is $t = \sqrt{\frac{\sqrt{1241}-5}{38}}$, yielding the above value of $p_1$. The other two zeros of $P_1(p)-p$ in $[0,1]$ occur at $t=1$ and $t=0$, i.e. $p=0$ and $p=\frac{3}{4}$. Considering the sign of each of the factors, we get that $P_1(p)-p<0$ precisely for $0<p<p_1$ or $\frac{3}{4}<p\le 1$, as desired.
+\end{proof}
+
+Now, in order to determine for what values of $p$ we have $\lim_{L\to\infty}P_L(p)=0$, it suffices to consider just one of the two components of an error. Let
+\[
+q_L\defeq\bbP[D_L(E)\in\{X,Y\}] = v_{L,X}+v_{L,Y}
+\]
+Since interchanging $X$ and $Z$ in the input interchanges $X$ and $Z$ in the output and does not change the probability of the input, we have $q_L = v_{L,Z}+v_{L,Y}$ as well. So, by the union bound,
+\[
+q_L\le P_L(p) = 2q_L-v_{L,Y}\le 2q_L
+\]
+and thus $P_L(p)\to 0$ if and only if $q_L\to 0$.
+
+\bf{Lemma 9.} With $q_0 = \frac{2p}{3}$, we have $q_{L+1} = f(q_L)$ where
+\[
+f(q)\defeq 21q^2(1-q)^5 + 7q^3(1-q)^4 + 28q^4(1-q)^3 + 7q^6(1-q)+q^7
+\]
+\begin{proof}
+    By the proof of Lemma 7, the $X$ components of the $7$ logical errors are independent, each having probability $q_L$ of being $1$. So, we seek to count the number of $e\in\bbF_2^7$ of each weight such that $r(e)\in\mathbf{1}+S$.
+
+    Take any $v\in\mathbf{1}+S$. We first show that
+    \[
+    \{e\in\bbF_2^7\mid r(e)=v\} = \{v,v+e_1,\ldots,v+e_7\}
+    \]
+    If $r(e) = v$, then $e = v+c(He)$, proving one inclusion. Conversely, $Hv=0$ and thus $r(v)=v$. Furthermore, for any $j\in [7]$,
+    \[
+    r(v+e_j) = v+e_j+c(Hv+He_j) = v+e_j+e_j = v
+    \]
+    proving the other inclusion. Clearly, these sets are disjoint for distinct $v$ since $r$ is a function.
+
+    Now, take any nonzero $s=H^Tu\in S$. Since $u\neq 0$, the linear mapping $w\mapsto u^Tw$ from $\bbF_2^3$ to $\bbF_2$ has a kernel of dimension $2$. So, exactly $2^3-2^2 = 4$ vectors $w$ have $u^Tw = 1$. Since each such $w$ occurs exactly once as a column of $H$, $\wt(s) = 4$. Therefore, $\mathbf{1}+S$ consists of $7$ vectors of weight $3$ and one of weight $7$.
+
+    For each $v$ of weight $3$, adding $e_j$ decreases the weight by $1$ for $3$ choices of $j$ and increases it by $1$ for the other $4$ choices. For $\mathbf{1}$, adding any $e_j$ yields a vector of weight $6$. Including $v$ itself in each case, we arrive at
+    \[
+    \begin{array}{c|rrrrrrrr}
+        \wt(e)&0&1&2&3&4&5&6&7\\ \hline
+        |\{e\text{ of this weight}\mid b(r(e))=1\}|&0&0&21&7&28&0&7&1
+    \end{array}
+    \]
+    Multiplying each count by $q_L^{\wt(e)}(1-q_L)^{7-\wt(e)}$ for its corresponding weight and summing yields $q_{L+1} = f(q_L)$, as needed.
+\end{proof}
+
+\bf{Lemma 10.} Let $p_{\text{th}}\defeq\frac{3}{4}\left(1-\sqrt{\frac{\sqrt{57}-3}{6}}\right)$. Then,
+\[
+\lim_{L\to\infty}P_L(p) = 0 \iff p<p_{\text{th}}
+\]
+\begin{proof}
+    Let $t_L\defeq 1-2q_L$. Note that $t_0 = 1-\frac{4p}{3}$, which is precisely the substitution made in Lemma 8. By Lemma 9, we have
+    \begin{align*}
+        t_{L+1} &= 1-2f(q_L)\\
+        &= 1-2f\left(\frac{1-t_L}{2}\right)\\
+        &= \frac{1}{4}(7t_L^3-3t_L^7)
+    \end{align*}
+    Letting $g(t)\defeq \frac{1}{4}(7t^3-3t^7)$, we seek to determine for what values of $t_0$ the sequence $(t_L)$ converges to $1$. We first consider $t_0\in [0,1]$. Since
+    \[
+    g^\prime(t) = \frac{21}{4}t^2(1-t^4)\ge 0
+    \]
+    for $t\in [0,1]$ and $g(0) = 0$, $g(1) = 1$, we have that $g$ is increasing and $g([0,1])\subseteq [0,1]$. Furthermore, if $(t_L)$ converges to some $a$, then by $g$ continuous,
+    \[
+    a = \lim_{L\to\infty}t_{L+1} = \lim_{L\to\infty}g(t_L) = g\left(\lim_{L\to\infty}t_L\right) = g(a)
+    \]
+    So, we first solve for the fixed points of $g$ in $[0,1]$. We have
+    \begin{align*}
+        g(t)-t &= \frac{t}{4}(7t^2-3t^6-4)\\
+        &= \frac{t}{4}(1-t^2)(3t^4+3t^2-4)
+    \end{align*}
+    Solving for $3t^4+3t^2-4 = 0$ yields $t^2 = \frac{-3\pm\sqrt{57}}{6}$. Therefore, the only fixed points in $[0,1]$ are $0$, $t_*\defeq\sqrt{\frac{\sqrt{57}-3}{6}}$ and $1$. We consider the following cases.
+
+    \bf{Case 1.} $t_*<t_0\le 1$. For any $t\in (t_*,1]$, $3t^4+3t^2-4>0$ and thus $t\le g(t)\le 1$. So, by induction, $(t_L)$ is monotonically increasing and bounded above by $1$. Therefore, it converges to its supremum, which must be a fixed point of $g$ in $[t_0,1]$. The only such point is $1$.
+
+    \bf{Case 2.} $0\le t_0<t_*$. Similarly, for any $t\in [0,t_*)$, $3t^4+3t^2-4<0$ and thus $0\le g(t)\le t$. So, $(t_L)$ is monotonically decreasing and bounded below by $0$. Since the only fixed point in $[0,t_0]$ is $0$, we have that $t_L\to 0$.
+
+    \bf{Case 3.} $t_0 = t_*$. Then, $t_L = t_*$ for all $L$ and thus $q_L = \frac{1-t_*}{2}>0$ for all $L$.
+
+    \bf{Case 4.} $-\frac{1}{3}\le t_0<0$. Since $g$ is odd, $-t_{L+1} = g(-t_L)$. By $0<-t_0\le\frac{1}{3}<t_*$, applying Case 2 to $(-t_L)$ yields $-t_L\to 0$ and thus $t_L\to 0$.
+
+    Therefore, we conclude that
+    \begin{align*}
+        \lim_{L\to\infty}P_L(p) = 0 &\iff \lim_{L\to\infty}q_L = 0\\
+        &\iff \lim_{L\to\infty}t_L = 1\\
+        &\iff 1-\frac{4p}{3} > \sqrt{\frac{\sqrt{57}-3}{6}}\\
+        &\iff p<\frac{3}{4}\left(1-\sqrt{\frac{\sqrt{57}-3}{6}}\right)
+    \end{align*}
+    as desired.
+\end{proof}
+
+We can also approximate both values using bisection. Consider $P_1(p)-p$ and $f(\frac{2p}{3})-\frac{2p}{3}$ on $[0.07,0.11]$. Each function is continuous, is negative at $0.07$ and is positive at $0.11$. At each step we take the half of the interval on which the function changes sign. Taking the length of the interval to be at most $10^{-12}$, we get
+\[
+p_1\approx 8.10818962\% \qquad p_{\text{th}}\approx 9.68943590\%
+\]
+These agree with the expressions in Lemmas 8 and 10. The polynomial $g$ and the threshold of approximately $0.0969$ also appear in equations (43)--(44) and Table I of Rahn, Doherty and Mabuchi \cite{rahn}.
+
+Now, consider again the case of $p=0.09$. Applying Lemma 7, we have
+\[
+\begin{array}{c|ccccc}
+    L&0&1&2&3&4\\ \hline
+    P_L(0.09)&0.09000000&0.09682863&0.09566700&0.08518050&0.06601068
+\end{array}
+\]
+Since $p_1<0.09<p_{\text{th}}$, we have both that $P_1(0.09)>0.09$ and that $P_L(0.09)\to 0$. Notably, for $p=0.10$ we get $P_{12}(0.10)\approx 0.75$. In this case, the proof of Lemma 10 gives us that $q_L\to\frac{1}{2}$. In order to conclude that $P_L(0.10)\to\frac{3}{4}$ from $P_L(0.10) = 2q_L-v_{L,Y}$, we would further have to show that $v_{L,Y}\to\frac{1}{4}$.
+
+\newpage
+\section{The Behavior of $P_L(p)$ as $p\to 0$}
+
+We now fix $L$ and consider $p\to 0$. By Lemma 5, we know that any string $E$ for which $D_L(E)\neq I$ must have weight at least $2^L$. We seek to count how many such strings have weight exactly $2^L$.
+
+\bf{Lemma 11.} Letting $d\defeq 2^L$ and $B_L\defeq|\{E\in\calP^{7^L}\mid\wt(E)=d,\ D_L(E)\neq I\}|$, we have
+\[
+B_L = 21^{d-1}(2^{d+1}-1)
+\]
+\begin{proof}
+    Take some $E$ of weight $2^L$ such that $D_L(E)\neq I$. For $L\ge 1$, by the proof of Lemma 5 there must exist some distinct $i,j\in [7]$ such that
+    \[
+    2^L = \wt(E)\ge\wt(E^{(i)})+\wt(E^{(j)})\ge 2^{L-1}+2^{L-1} = 2^L
+    \]
+    So, both inequalities must be equalities. In particular, each of these two blocks must have weight exactly $2^{L-1}$ and the remaining $5$ blocks must have weight $0$.
+
+    We can apply the same argument to each of the two blocks, yielding $4$ blocks of weight $2^{L-2}$ for $L\ge 2$, and so on. At each step we have $\binom{7}{2} = 21$ choices for the two indexes within each block. Since there are $1+2+\ldots+2^{L-1} = 2^L-1$ such choices to be made, the number of possible sets of indexes at which the $d$ errors occur is
+    \[
+    \prod_{j=0}^{L-1}21^{2^j} = 21^{2^L-1} = 21^{d-1}
+    \]
+    No two distinct choices yield the same set of indexes, as given the set of indexes we can determine which two blocks have nonzero weight at each step.
+
+    Now, fixing some such set of indexes, we seek to determine which of the $3^d$ possible assignments of $X,Y,Z$ to these indexes yield a logical error. By our argument for $w=2$ in Section 6, a block with exactly two nonidentity entries has an $X$ component in its output if and only if both entries have an $X$ component. If one of the two chosen entries is $I$, neither condition holds by Lemma 3. Applying this argument to each of the chosen blocks, we get
+    \begin{align*}
+        D_L(E)\in\{X,Y\} &\iff E_i\in\{X,Y\}\text{ for all }i\text{ such that }E_i\neq I\\
+        D_L(E)\in\{Z,Y\} &\iff E_i\in\{Z,Y\}\text{ for all }i\text{ such that }E_i\neq I
+    \end{align*}
+    Clearly, there are $2^d$ assignments satisfying each of the two conditions. However, the assignment of $Y$ to all $d$ indexes is counted twice and is the only such assignment. So, by inclusion-exclusion, there are $2^d+2^d-1 = 2^{d+1}-1$ assignments yielding a logical error. Multiplying by the number of ways of choosing the indexes yields
+    \[
+    B_L = 21^{d-1}(2^{d+1}-1)
+    \]
+    For $L=0$, we have $B_0 = 3 = 21^0(2^2-1)$, as needed.
+\end{proof}
+
+\bf{Lemma 12.} For any fixed $L\ge 0$, with $d = 2^L$, we have
+\[
+P_L(p) = A_Lp^d + O_L(p^{d+1}) \qquad A_L\defeq\frac{2\cdot 14^d-7^d}{21}
+\]
+as $p\to 0$.
+\begin{proof}
+    Let $B_{L,w}$ be the number of strings $E$ of weight $w$ with $D_L(E)\neq I$. Since $B_{L,w}=0$ for $w<d$ and $B_{L,d}=B_L$, letting $N=7^L$, we have
+    \begin{align*}
+        P_L(p) &= \sum_{w=0}^N B_{L,w}\left(\frac{p}{3}\right)^w(1-p)^{N-w}\\
+        &= B_L\left(\frac{p}{3}\right)^d(1-p)^{N-d}
+        + \sum_{w=d+1}^N B_{L,w}\left(\frac{p}{3}\right)^w(1-p)^{N-w}\\
+        &= \frac{B_L}{3^d}p^d(1+O_L(p)) + O_L(p^{d+1})\\
+        &= \frac{B_L}{3^d}p^d + O_L(p^{d+1})
+    \end{align*}
+    where the third equality holds by $N$ fixed and each term in the latter sum having a factor of $p^{d+1}$. Now, by Lemma 11,
+    \[
+    \frac{B_L}{3^d} = \frac{21^{d-1}(2^{d+1}-1)}{3^d}
+    = \frac{7^d(2^{d+1}-1)}{21} = \frac{2\cdot 14^d-7^d}{21}
+    \]
+    as desired.
+\end{proof}
+
+In particular, $A_0 = 1$, $B_1 = 21(8-1) = 147$ and $A_1 = \frac{147}{9} = \frac{49}{3}$, agreeing with the $63+21+63 = 147$ strings of weight $2$ yielding a logical error in Section 6. Since $A_L>0$, we conclude that for fixed $L$,
+\[
+\lim_{p\to 0^+}\frac{P_L(p)}{A_Lp^{2^L}} = 1
+\qquad\implies\qquad P_L(p) = \Theta(p^{2^L})
+\]
+The constants in the above bounds can depend on $L$. In Lemma 10 we fixed $p$ and took $L\to\infty$.
+
+To observe this numerically, consider $p_i = 10^{-6+i/10}$ for $i=0,\ldots,40$. By Lemma 12,
+\[
+\log_{10}P_L(p) = \log_{10}A_L + 2^L\log_{10}p + \log_{10}\left(\frac{P_L(p)}{A_Lp^{2^L}}\right)
+\]
+Since the last term converges to $0$, we expect to get a slope of approximately $2^L$ for sufficiently small values of $p$. Taking the first $11$ points, i.e. $10^{-6}\le p_i\le 10^{-5}$, let $x_i = \log_{10}p_i$ and $y_i = \log_{10}P_L(p_i)$. By the method of least squares, we seek to minimize $\sum_{i=0}^{10}(y_i-mx_i-b)^2$ with respect to $m$ and $b$. Taking the partial derivatives and setting both equal to $0$, we have
+\begin{align*}
+    \sum_{i=0}^{10}(y_i-mx_i-b) &= 0\\
+    \sum_{i=0}^{10}x_i(y_i-mx_i-b) &= 0
+\end{align*}
+Letting $\overline{x},\overline{y}$ be the respective averages, solving the first equation for $b$ and substituting into the second yields
+\[
+b = \overline{y}-m\overline{x}
+\qquad
+m = \frac{\sum_{i=0}^{10}(x_i-\overline{x})(y_i-\overline{y})}{\sum_{i=0}^{10}(x_i-\overline{x})^2}
+\]
+Since the $x_i$ are distinct, the denominator is positive. Letting $R_L(p)\defeq\frac{P_L(p)}{A_Lp^{2^L}}$, we get the following values.
+\[
+\begin{array}{c|r|r|r|r}
+    L & 2^L & m & R_L(10^{-6}) & P_L(0.01)\\ \hline
+    0 & 1  & 1.00000000 & 1.00000000 & 0.01\\
+    1 & 2  & 1.99998736 & 0.99999657 & 1.578207245\cdot10^{-3}\\
+    2 & 4  & 3.99997652 & 0.99999363 & 3.309467379\cdot10^{-5}\\
+    3 & 8  & 7.99995404 & 0.99998754 & 1.227599868\cdot10^{-8}\\
+    4 & 16 & 15.99990820 & 0.99997511 & 1.589360977\cdot10^{-15}
+\end{array}
+\]
+Notably, although $R_4(10^{-6})\approx 0.99997511$, we have $R_4(0.01)\approx 0.76624$. So, even for $p<p_{\text{th}}$, $A_Lp^{2^L}$ need not be a good approximation of $P_L(p)$ for a given $p$.
+
+\section{Monte Carlo Simulation}
+
+Fixing $p$ and $L$, we generate $M$ independent strings $E^{(1)},\ldots,E^{(M)}$ of length $7^L$ according to the distribution in Section 2. Here, each $E^{(i)}$ represents an entire trial. With $K$ representing the number of trials in which a logical error occurs, we define the indicator random variable $X_i$ for each $i\in [M]$ as
+\[
+X_i\defeq\begin{cases}
+    1 &\text{if }D_L(E^{(i)})\neq I\\
+    0 &\text{elsewhere}
+\end{cases}
+\]
+Clearly, $K = \sum_{i=1}^M X_i$ and thus $K$ has a binomial distribution with parameters $M$ and $P_L(p)$. We take $\widehat{P}_L\defeq\frac{K}{M}$ as our estimate of $P_L(p)$.
+
+\bf{Lemma 13.} $\widehat{P}_L$ is unbiased and has variance $\frac{P_L(p)(1-P_L(p))}{M}$.
+\begin{proof}
+    Since $\bbE[X_i] = 1\cdot\bbP[X_i=1]+0\cdot\bbP[X_i=0] = P_L(p)$, by linearity of expectation,
+    \[
+    \bbE[\widehat{P}_L] = \frac{1}{M}\sum_{i=1}^M\bbE[X_i]
+    = \frac{1}{M}\cdot M\cdot P_L(p) = P_L(p)
+    \]
+    Furthermore, since $X_i^2 = X_i$, we have that $\operatorname{Var}(X_i) = \bbE[X_i^2]-\bbE[X_i]^2 = P_L(p)-P_L(p)^2$. So, by independence of the $X_i$,
+    \begin{align*}
+        \operatorname{Var}(\widehat{P}_L)
+        &= \frac{1}{M^2}\operatorname{Var}\left(\sum_{i=1}^M X_i\right)\\
+        &= \frac{1}{M^2}\sum_{i=1}^M\operatorname{Var}(X_i)\\
+        &= \frac{P_L(p)(1-P_L(p))}{M}
+    \end{align*}
+    as needed.
+\end{proof}
+
+For each choice of $p$ and $L$, we compute a $95\%$ Wilson confidence interval \cite{wilson}. If the probability of a logical error were $u$, by Lemma 13 the standard deviation of $\widehat{P}_L$ would be $\sqrt{\frac{u(1-u)}{M}}$. Letting $\Phi$ be the cumulative distribution function of a standard normal random variable and $z = \Phi^{-1}(0.975)$, by the normal approximation to the binomial distribution we consider the values of $u\in[0,1]$ for which
+\begin{align*}
+    \left|\frac{K}{M}-u\right| &\le z\sqrt{\frac{u(1-u)}{M}}\\
+    \iff (K-Mu)^2 &\le Mz^2u(1-u)\\
+    \iff (M+z^2)u^2-(2K+z^2)u+\frac{K^2}{M} &\le 0
+\end{align*}
+Solving the corresponding quadratic equation yields the endpoints of the interval as
+\[
+\frac{K+\frac{z^2}{2}\ \pm\ z\sqrt{K(1-\frac{K}{M})+\frac{z^2}{4}}}{M+z^2}
+\]
+
+Taking $M=10000$ for each of the $12$ choices of $(p,L)$, we have a total of $120000$ trials. For $p=\frac{k}{100}$, we use Python's \texttt{Random} with seed $42000+10k+L$. Computing $P_L(p)$ as in Lemma 7, we get the following results.
+\[
+\begin{array}{cc|r|c|c|c}
+    p & L & K & \widehat{P}_L & P_L(p) & 95\%\text{ confidence interval}\\ \hline
+    0.05&0&474&0.0474&0.05000000&[0.043406,0.051741]\\
+    0.05&1&383&0.0383&0.03436104&[0.034712,0.042242]\\
+    0.05&2&127&0.0127&0.01444650&[0.010685,0.015089]\\
+    0.05&3&26 &0.0026&0.00233017&[0.001775,0.003807]\\ \hline
+    0.09&0&889&0.0889&0.09000000&[0.083479,0.094637]\\
+    0.09&1&969&0.0969&0.09682863&[0.091256,0.102854]\\
+    0.09&2&945&0.0945&0.09566700&[0.088921,0.100390]\\
+    0.09&3&833&0.0833&0.08518050&[0.078043,0.088877]\\ \hline
+    0.10&0&972 &0.0972&0.10000000&[0.091548,0.103162]\\
+    0.10&1&1118&0.1118&0.11542202&[0.105772,0.118126]\\
+    0.10&2&1296&0.1296&0.12848952&[0.123159,0.136325]\\
+    0.10&3&1401&0.1401&0.14088604&[0.133435,0.147041]
+\end{array}
+\]
+We see that $11$ of the $12$ intervals contain $P_L(p)$. In the case of $p=0.05$ and $L=1$, we get that $\widehat{P}_1 = 0.0383$ and $P_1(0.05)\approx 0.03436104<0.034712$. Note that the $95\%$ confidence level is applied to each interval individually. Furthermore, since both methods use the same function $D$, agreement between the two computations alone does not imply that $D$ was implemented correctly.
+
+Now, take $p=0.01$ and $L=4$. With $M=10000$, the expected number of logical errors is approximately $10000\cdot 1.58936\cdot 10^{-15} = 1.58936\cdot 10^{-11}$. By Markov's inequality,
+\[
+\bbP[K\neq 0] = \bbP[K\ge 1] \le \bbE[K] = MP_4(0.01)
+\]
+So, we would almost certainly get an estimate of $0$. More generally, for $P_L(p)>0$ and some fixed $\epsilon>0$, by Lemma 13,
+\begin{align*}
+    \frac{\sqrt{\operatorname{Var}(\widehat{P}_L)}}{P_L(p)}\le\epsilon
+    &\iff \sqrt{\frac{1-P_L(p)}{MP_L(p)}}\le\epsilon\\
+    &\iff M\ge\frac{1-P_L(p)}{\epsilon^2 P_L(p)}
+\end{align*}
+Therefore, as $P_L(p)\to 0$, the minimum number of trials needed to have relative standard error at most $\epsilon$ is of order $\Theta(\frac{1}{P_L(p)})$.
+
+\newpage
+\section{Time Complexity}
+
+Let $N=7^L$. We assume that we can access any one entry of a string and perform arithmetic operations with fixed precision in constant time. Since the size of a single block is fixed, computing $D$ on any string of length $7$ takes constant time.
+
+\bf{Lemma 14.} Computing $D_L(E)$ given $E$ takes $\Theta(N)$ time. Given $p$ and $L\ge 1$, after computing $D$ on all strings of length $7$, computing $v_L$ by Lemma 7 takes $\Theta(L) = \Theta(\log N)$ time.
+\begin{proof}
+    In order to compute $D_L(E)$, we first apply $D$ to each of the $\frac{N}{7}$ blocks of length $7$. We then have a string of length $\frac{N}{7}$ to which we apply the same argument. So, the total number of applications of $D$ is
+    \[
+    \sum_{j=1}^L\frac{N}{7^j}
+    = \frac{N}{7}\left(\frac{1-\frac{1}{7^L}}{1-\frac{1}{7}}\right)
+    = \frac{N}{6}\left(1-\frac{1}{N}\right)
+    = \frac{N-1}{6}
+    \]
+    At each step we append the results to a list and join the entries once to construct the next string. Since the time this takes is linear in the length of the resulting string, the total time is $\Theta(N)$.
+
+    Now, suppose we have computed and stored $D(A)$ for each $A\in\calP^7$. In order to compute $v_{j+1}$ given $v_j$, for each of the $4^7$ strings $A$ we multiply $7$ probabilities and add the result to the entry corresponding to $D(A)$. Since $4^7$ is independent of $N$, this takes constant time for each $j$. We do this $L$ times and thus the total time is $\Theta(L) = \Theta(\log_7 N)$, as needed.
+\end{proof}
+
+Including the original string, the space used in computing $D_L(E)$ is $\Theta(N)$, as the sum of the lengths of all the strings is $N+\frac{N-1}{6}$ and there are $O(L)$ recursive calls on the stack. Generating one string also takes $\Theta(N)$ time. So, running $M$ trials consecutively takes $\Theta(MN)$ time and $\Theta(N)$ space. In computing $v_L$ we only need to keep the table and the current and subsequent distributions, yielding $\Theta(1)$ space with respect to $L$.
+
+To see the difference between the two computations, take $L=6$. Given a string $E$ of length $117649$, we apply $D$ exactly $\frac{117649-1}{6} = 19608$ times to determine which logical error occurred. Given just $p$ and $L$, we go through the table $6$ times to determine the probability of each logical error occurring. In the latter case we have not specified any particular $E$.
+
+We timed each of these computations for $p=0.10$ using \texttt{perf\_counter} in Python. We first ran each computation once and then took the median of $7$ batches, dividing the time for each batch by the number of calls in the batch. For sufficiently short computations we chose the number of calls so that a batch would take approximately $20$ milliseconds. We used seed $42$, fixing one string per $L$ for $D_L$ and generating new strings within each call to the Monte Carlo simulation with the same initial seed.
+
+Clearing the table before each computation, we get a median time of $444.054$ milliseconds to compute and store all $4^7$ values of $D$.
+
+\newpage
+The following times are in milliseconds. For $v_L$ we use the previously computed table. We leave an entry blank if no measurement was taken.
+\[
+\begin{array}{c|r|r|r|r}
+    L & N & D_L(E) & 32\text{ trials} & v_L\\ \hline
+    1&7&0.01171&0.4519&4.0758\\
+    2&49&0.09218&3.4336&7.9306\\
+    3&343&0.70891&24.6353&12.0346\\
+    4&2401&5.13469&174.4271&15.9932\\
+    5&16807&36.7151&&20.0208\\
+    6&117649&257.4462&&23.8810\\
+    8&7^8&&&32.7357\\
+    10&7^{10}&&&40.7380\\
+    12&7^{12}&&&48.1563\\
+    16&7^{16}&&&64.1813
+\end{array}
+\]
+In particular, if we were to construct the table solely to compute $v_6$ once, the sum of the two median times would be $444.054+23.8810 = 467.9350$ milliseconds. We can reuse the same table for any choice of $p$ and $L$.
+
+Furthermore, fixing $L=3$ and varying $M$, we get
+\[
+\begin{array}{c|rrrrr}
+    M&1&4&16&64&256\\ \hline
+    \text{Time in milliseconds}&0.7436&3.0369&12.4641&49.8100&201.1318
+\end{array}
+\]
+Applying the method of least squares as in Section 8 to the logarithm of the time as a function of the logarithm of $N$, we get slopes of $1.0268$ for $D_L(E)$ and $1.0195$ for $32$ trials. Similarly, taking the logarithm of $M$ for fixed $L=3$ yields a slope of $1.0097$. Finally, fitting a line with an intercept to the time taken to compute $v_L$ as a function of $L$ for all $10$ values of $L$ yields a slope of $4.0278$ milliseconds per level.
+
+These times depend on the machine on which the program is run. The minimum and maximum batch averages give the range of the observed times for each computation. The bounds in Lemma 14 follow from counting the operations. The Qiskit simulation, which uses a state vector with $2^{13}$ complex entries when all $13$ qubits are present, is excluded from these measurements.
+
+\section{Conclusion}
+
+For $p_1<p<p_{\text{th}}$, we have that $P_1(p)>p$. However, taking $\epsilon=p>0$, by Lemma 10 there exists some $L_0$ such that for any $L>L_0$, $P_L(p)<p$. So, in this interval we can decrease the probability of a logical error by encoding sufficiently many times even though encoding once increases this probability.
+
+For fixed $L$, the first nonzero power of $p$ in $P_L(p)$ is $p^{2^L}$ since the minimum number of errors for which our method of correction can fail is $2^L$. Counting the ways in which this can occur gives us the coefficient of this term. Both this count and the threshold depend on the method of correcting errors used at each level. We have assumed independent errors on the data qubits and no errors in any of the gates, ancillas or measurements. The above computations do not give a threshold for a circuit in which these operations can also introduce errors.
+
+\newpage
+\section*{Appendix}
+
+The computations were done on a single machine running macOS 26.7.3 (arm64) with Python 3.14.2, NumPy 2.5.5, Qiskit 2.6.3, Matplotlib 3.11.2 and pytest 9.2.0.
+
+In \texttt{src/steane}, the functions used to compute the syndromes and $D$ are in \texttt{hamming.py}, \texttt{pauli.py} and \texttt{decoder.py}. The circuit in Section 4 is in \texttt{circuits.py}. We use \texttt{concatenation.py} to compute $D_L$ given a string of length $7^L$ and \texttt{enumeration.py} to construct the table of values of $D$. We generate the errors and run the trials using \texttt{noise.py} and \texttt{simulation.py}.
+
+To reproduce the computations, we run the following commands from the project directory with the Python environment activated.
+\begin{verbatim}
+python -m pip install -e '.[test,plots]'
+python -m pytest -q
+python experiments/failure_curves.py
+python experiments/threshold.py
+python experiments/compare_sampling.py
+python experiments/plot_sampling.py
+python experiments/asymptotic.py
+python experiments/complexity.py
+\end{verbatim}
+All $415$ tests passed in the original run, including $15$ tests for the scaling of the computations. The values of $K$ and the endpoints of the confidence intervals are in \texttt{compare\_sampling.csv}. The $41$ values of $p$ for each of the $5$ levels in Section 8 yield $205$ rows in \texttt{asymptotic.csv}. The individual batch averages used in Section 10 are in \texttt{complexity.csv} in seconds. Each of these files is in the \texttt{experiments} directory.
+
+\begin{thebibliography}{9}
+    \bibitem{steane} A. M. Steane. Error Correcting Codes in Quantum Theory. \it{Physical Review Letters}, 77, 793 (1996).
+
+    \bibitem{zoo} The Error Correction Zoo. $[[7,1,3]]$ Steane code. \texttt{errorcorrectionzoo.org/c/steane}.
+
+    \bibitem{ibm} IBM Quantum Learning. \it{Foundations of Quantum Error Correction}. Understanding Quantum Information and Computation, Course 4.
+
+    \bibitem{rahn} B. Rahn, A. C. Doherty and H. Mabuchi. Exact performance of concatenated quantum codes. \it{Physical Review A}, 66, 032304 (2002). arXiv:quant-ph/0206061.
+
+    \bibitem{wilson} E. B. Wilson. Probable Inference, the Law of Succession, and Statistical Inference. \it{Journal of the American Statistical Association}, 22(158), 209--212 (1927).
+\end{thebibliography}
+
+\end{document}
