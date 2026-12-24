@@ -2,8 +2,6 @@
 
 This project models one Steane block in Qiskit and uses classical Pauli
 decoding to study concatenation under independent depolarizing data noise.
-For the mathematical derivations, numerical tables and report outline see
-[the LaTeX handoff](LATEX_HANDOFF.md).
 
 ## Fresh setup in zsh
 
